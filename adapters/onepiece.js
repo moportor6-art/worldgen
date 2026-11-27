@@ -40,6 +40,8 @@ function intento(semilla, bioma, { escala = 1 } = {}) {
     cx: 0, cy, rx: rx * escala, ry: ry * escala,
     rugosidad: bioma.isla?.rugosidad ?? 0.35,
     detalle: bioma.isla?.detalle ?? 1.6,
+    puntos: 96,
+    suavizado: 3,
   });
   // El spawn (0,0) está algo por debajo del centro; garantizamos que quede tierra a su alrededor
   const walkPoly = roundPoly(forma);

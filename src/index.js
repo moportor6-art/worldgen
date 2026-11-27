@@ -13,7 +13,7 @@ import nieve from "../biomas/onepiece/nieve.json" with { type: "json" };
 import bosque from "../biomas/onepiece/bosque.json" with { type: "json" };
 import ciudad from "../biomas/onepiece/ciudad.json" with { type: "json" };
 
-export const version = "0.1";
+export const version = "0.2";
 
 export const core = { createRng, hashSeed, createNoise, geom, shapes, poissonDisk, validate };
 

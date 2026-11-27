@@ -403,7 +403,9 @@ var WorldGen = (() => {
       rx: rx * escala,
       ry: ry * escala,
       rugosidad: (_b = (_a = bioma.isla) == null ? void 0 : _a.rugosidad) != null ? _b : 0.35,
-      detalle: (_d = (_c = bioma.isla) == null ? void 0 : _c.detalle) != null ? _d : 1.6
+      detalle: (_d = (_c = bioma.isla) == null ? void 0 : _c.detalle) != null ? _d : 1.6,
+      puntos: 96,
+      suavizado: 3
     });
     const walkPoly = roundPoly(forma);
     const b = polyBounds(walkPoly);
@@ -518,7 +520,7 @@ var WorldGen = (() => {
   };
 
   // src/index.js
-  var version = "0.1";
+  var version = "0.2";
   var core = { createRng, hashSeed, createNoise, geom: geom_exports, shapes: shapes_exports, poissonDisk, validate: validate_exports };
   var biomas = {
     onepiece: { desierto: desierto_default, nieve: nieve_default, bosque: bosque_default, ciudad: ciudad_default }

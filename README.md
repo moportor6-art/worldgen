@@ -2,7 +2,7 @@
 
 Generador de mapas para los ports: un núcleo común, un adaptador por juego y una vista previa para elegir semillas.
 
-**Versión actual: 0.1** (etapa 0: núcleo + adaptador de One Piece de ejemplo)
+**Versión actual: 0.2** (núcleo + adaptador de One Piece, ya jugable en el port)
 
 ## Cómo se usa en un port
 
@@ -50,4 +50,5 @@ Copia un JSON de `biomas/onepiece/`, cambia colores, `isla.rugosidad` (0.2 = cos
 
 ## Versiones
 
+- **0.2** · Costa de las islas de One Piece más suave (96 puntos, 3 pasadas de suavizado). Primera versión usada en el juego (port 0.5, «Isla desconocida»).
 - **0.1** · Núcleo común, adaptador de One Piece con 4 biomas (desierto, nieve, bosque, ciudad), piso de salas y mapa de casillas en el núcleo, vista previa y pruebas.
