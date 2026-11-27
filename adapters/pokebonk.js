@@ -150,7 +150,8 @@ export function pueblo(semilla, { ancho = 56, largo = 64, casas = 6, estanque = 
     c.valla(x0, z0, x0 + 9, z0); c.valla(x0, z0 + 7, x0 + 9, z0 + 7); c.valla(x0, z0 + 1, x0, z0 + 6); c.valla(x0 + 9, z0 + 1, x0 + 9, z0 + 2); c.valla(x0 + 9, z0 + 5, x0 + 9, z0 + 6);
     c.flores(rng, x0 + 1, x0 + 8, z0 + 1, z0 + 6, 2);
   }
-  return salida(c, { x: 0, z: R.z0 + 4 }, "pueblo");
+  // Se empieza al sur de la calle principal, mirando al pueblo (la cámara mira al norte)
+  return salida(c, { x: 0, z: R.z1 - (estanque ? 13 : 4) }, "pueblo");
 }
 
 /** Ruta: camino que serpentea de sur a norte, árboles a los lados, hierba alta, bordillos con hueco y carteles. */

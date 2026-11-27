@@ -894,7 +894,7 @@ function pueblo(semilla, { ancho = 56, largo = 64, casas = 6, estanque = true } 
     c.valla(x0 + 9, z0 + 5, x0 + 9, z0 + 6);
     c.flores(rng, x0 + 1, x0 + 8, z0 + 1, z0 + 6, 2);
   }
-  return salida(c, { x: 0, z: R.z0 + 4 }, "pueblo");
+  return salida(c, { x: 0, z: R.z1 - (estanque ? 13 : 4) }, "pueblo");
 }
 function ruta(semilla, { ancho = 36, largo = 90 } = {}) {
   const rng = createRng(`${semilla}|ruta`);
