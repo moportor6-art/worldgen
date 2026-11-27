@@ -2,7 +2,7 @@
 
 Generador de mapas para los ports: un núcleo común, un adaptador por juego y una vista previa para elegir semillas.
 
-**Versión actual: 0.3** (One Piece: islas jugables · PokéDive: salas especiales sobre sus pisos)
+**Versión actual: 0.4** (One Piece: islas jugables · PokéDive: salas especiales · PokéIsaac: plantillas de sala)
 
 ## Cómo se usa en un port
 
@@ -60,8 +60,19 @@ const sala = WorldGen.adapters.pokedive.planearSala(layout, semilla, { abre: { f
 // sala.mods → [[casilla, tipo]] para state.mods · sala.cofres → [{x,y}] · sala.tipo → "secreta" | "guardian"
 ```
 
+## PokéIsaac
+
+El juego arma cada sala desde una plantilla de 13×7 (`Room.TEMPLATES`, `#` roca, `?` roca al 50 %) elegida con pesos
+(`Room.LAYOUTS_V10`). worldgen crea plantillas nuevas que cumplen sus reglas (cruz central libre, todo conectado
+contando `?` como roca, 6-12 rocas, distintas de las del juego aunque se volteen):
+
+```js
+const nuevas = WorldGen.adapters.pokeisaac.plantillas("pokeisaac-1", 16, Room.TEMPLATES);
+```
+
 ## Versiones
 
+- **0.4** · Adaptador de PokéIsaac: biblioteca de plantillas de sala (espejo, manchas de ruido, pasillos, columnas, anillos). Primera versión usada en PokéIsaac 0.7.
 - **0.3** · `analisis` (distancias y bolsillos), adaptador de PokéDive (`analizarPiso`, `planearSala`), vista previa de pisos reales y `dist/worldgen.mjs` para ports con esbuild. Primera versión usada en PokéDive 0.18.
 - **0.2** · Costa de las islas de One Piece más suave (96 puntos, 3 pasadas de suavizado). Primera versión usada en el juego (port 0.5, «Isla desconocida»).
 - **0.1** · Núcleo común, adaptador de One Piece con 4 biomas (desierto, nieve, bosque, ciudad), piso de salas y mapa de casillas en el núcleo, vista previa y pruebas.

@@ -60,5 +60,22 @@ prueba("Mapa de casillas + validación", () => {
   assert.ok("ratio" in r);
 });
 
+prueba("PokéIsaac: 16 plantillas válidas, distintas y reproducibles", () => {
+  const P = adapters.pokeisaac;
+  const a = P.plantillas("x", 16), b = P.plantillas("x", 16);
+  assert.deepEqual(a, b);
+  assert.equal(Object.keys(a).length, 16);
+  for (const [k, t] of Object.entries(a)) {
+    assert.equal(t.length, 7, k); assert.ok(t.every((f) => f.length === 13), k);
+    const g = t.map((f) => [...f].map((c) => (c === "." ? 0 : 1)));
+    assert.ok(P.conectada(g), `${k} deja zonas sin acceso`);
+    assert.equal(t[3][6], "."); assert.ok(t.every((f) => f[6] === "."), `${k} tapa la columna central`);
+    assert.ok(!t[3].includes("#") && !t[3].includes("?"), `${k} tapa la fila central`);
+    const rocas = t.join("").replace(/\./g, "").length;
+    assert.ok(rocas >= 6 && rocas <= P.MAX_ROCAS, `${k}: ${rocas} rocas`);
+  }
+  assert.equal(new Set(Object.values(a).map((t) => t.join("|"))).size, 16);
+});
+
 console.log(fallos ? `\n${fallos} prueba(s) fallaron` : "\nTodo bien");
 process.exit(fallos ? 1 : 0);
