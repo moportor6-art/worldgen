@@ -2,11 +2,11 @@
 
 Generador de mapas para los ports: un núcleo común, un adaptador por juego y una vista previa para elegir semillas.
 
-**Versión actual: 0.2** (núcleo + adaptador de One Piece, ya jugable en el port)
+**Versión actual: 0.3** (One Piece: islas jugables · PokéDive: salas especiales sobre sus pisos)
 
 ## Cómo se usa en un port
 
-Copia `dist/worldgen.js` al juego y cárgalo antes que los scripts del juego:
+Copia `dist/worldgen.js` al juego y cárgalo antes que los scripts del juego (o importa `dist/worldgen.mjs` si el port se compila con esbuild, como PokéDive):
 
 ```html
 <script src="worldgen.js"></script>
@@ -26,10 +26,11 @@ La misma semilla siempre da el mismo mapa, en Android, en Windows y en la vista 
 
 | Carpeta | Qué hay |
 | --- | --- |
-| `src/` | Núcleo: `rng` (semillas), `noise` (simplex + fbm), `geom`, `shapes` (islas, casillas, salas), `place` (Poisson disk), `validate` (relleno por inundación) |
+| `src/` | Núcleo: `rng` (semillas), `noise` (simplex + fbm), `geom`, `shapes` (islas, casillas, salas), `place` (Poisson disk), `validate` (relleno por inundación), `analisis` (distancias y bolsillos en mapas de casillas) |
 | `adapters/` | Un archivo por juego que traduce al formato del port |
 | `biomas/<juego>/` | Biomas en JSON: colores, forma, obstáculos, decoración y de qué mapa salen los enemigos |
 | `tools/preview.mjs` | Hoja PNG con muchas semillas |
+| `tools/preview-pokedive.mjs` | Pisos reales de PokéDive (con su generador) y la sala que planea worldgen |
 | `test/run.mjs` | Comprueba que todo es reproducible y jugable |
 | `dist/worldgen.js` | Archivo listo para los juegos (`window.WorldGen`) |
 
@@ -37,7 +38,7 @@ La misma semilla siempre da el mismo mapa, en Android, en Windows y en la vista 
 
 ```sh
 npm install
-npm test                       # 400 islas + salas + casillas
+npm test                       # 400 islas + salas + casillas (+ 441 pisos de PokéDive si se da POKEDIVE_TOWNART)
 npm run build                  # genera dist/worldgen.js
 npm run preview -- --bioma nieve --semilla 100 --n 12
 ```
@@ -48,7 +49,19 @@ En la hoja, cada recuadro muestra `semilla  % accesible  nº de obstáculos`, la
 
 Copia un JSON de `biomas/onepiece/`, cambia colores, `isla.rugosidad` (0.2 = costa lisa, 0.5 = muy recortada), `separacion` (más alto = menos obstáculos) y la lista de `obstaculos` y `decoracion`. Añádelo en `src/index.js` y genera una vista previa.
 
+## PokéDive
+
+El piso lo genera el juego con su semilla y el cliente lo repite igual, así que worldgen no crea pisos: busca
+«bolsillos» (rincones que quedan aislados al tapar una entrada de 1-3 casillas) y planea una sala con lo que el
+servidor puede cambiar y el cliente ya dibuja: Hierba alta (3), Roca grande (7) y Matorral (8).
+
+```js
+const sala = WorldGen.adapters.pokedive.planearSala(layout, semilla, { abre: { fuego: true, golpeRoca: false } });
+// sala.mods → [[casilla, tipo]] para state.mods · sala.cofres → [{x,y}] · sala.tipo → "secreta" | "guardian"
+```
+
 ## Versiones
 
+- **0.3** · `analisis` (distancias y bolsillos), adaptador de PokéDive (`analizarPiso`, `planearSala`), vista previa de pisos reales y `dist/worldgen.mjs` para ports con esbuild. Primera versión usada en PokéDive 0.18.
 - **0.2** · Costa de las islas de One Piece más suave (96 puntos, 3 pasadas de suavizado). Primera versión usada en el juego (port 0.5, «Isla desconocida»).
 - **0.1** · Núcleo común, adaptador de One Piece con 4 biomas (desierto, nieve, bosque, ciudad), piso de salas y mapa de casillas en el núcleo, vista previa y pruebas.

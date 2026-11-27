@@ -368,6 +368,94 @@ var WorldGen = (() => {
     return { ...ultimo, semillaReal: null, intentos: maxIntentos };
   }
 
+  // src/analisis.js
+  var analisis_exports = {};
+  __export(analisis_exports, {
+    buscarBolsillos: () => buscarBolsillos,
+    distancias: () => distancias
+  });
+  function distancias(w, h, pasa, inicios) {
+    const d = new Int32Array(w * h).fill(-1);
+    const cola = new Int32Array(w * h);
+    let a = 0, b = 0;
+    for (const i of inicios) if (i >= 0 && i < w * h && pasa(i) && d[i] < 0) {
+      d[i] = 0;
+      cola[b++] = i;
+    }
+    while (a < b) {
+      const i = cola[a++], x = i % w;
+      const v = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w];
+      for (const j of v) {
+        if (j < 0 || j >= w * h || d[j] >= 0 || !pasa(j)) continue;
+        d[j] = d[i] + 1;
+        cola[b++] = j;
+      }
+    }
+    return d;
+  }
+  function buscarBolsillos({ w, h, pasa, tapable = pasa, inicios, importantes = [], min = 12, max = 90, anchoMax = 3 }) {
+    const base = distancias(w, h, pasa, inicios);
+    const imp = new Set(importantes);
+    const vistos = /* @__PURE__ */ new Set();
+    const res = [];
+    const probar = (puerta) => {
+      const clave = puerta.join(",");
+      if (vistos.has(clave)) return;
+      vistos.add(clave);
+      for (const p of puerta) for (const m of imp) if (Math.abs(p % w - m % w) + Math.abs((p / w | 0) - (m / w | 0)) <= 1) return;
+      const tapon = new Set(puerta);
+      const d = distancias(w, h, (i) => !tapon.has(i) && pasa(i), inicios);
+      const celdas = [];
+      for (let i = 0; i < w * h; i++) {
+        if (base[i] >= 0 && d[i] < 0 && !tapon.has(i)) {
+          celdas.push(i);
+          if (celdas.length > max) return;
+        }
+      }
+      if (celdas.length < min || celdas.some((i) => imp.has(i))) return;
+      const toca = celdas.some((i) => puerta.some((p) => Math.abs(p % w - i % w) + Math.abs((p / w | 0) - (i / w | 0)) === 1));
+      if (!toca) return;
+      let suma = 0;
+      for (const i of celdas) suma += base[i];
+      const cx = celdas.reduce((s, i) => s + i % w, 0) / celdas.length, cy = celdas.reduce((s, i) => s + (i / w | 0), 0) / celdas.length;
+      const centro = celdas.reduce((m, i) => Math.hypot(i % w - cx, (i / w | 0) - cy) < Math.hypot(m % w - cx, (m / w | 0) - cy) ? i : m, celdas[0]);
+      res.push({ puerta, celdas, tam: celdas.length, dist: Math.round(suma / celdas.length), centro });
+    };
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x;
+        if (base[i] < 0 || !tapable(i)) continue;
+        if (!pasa(i - 1)) {
+          const p = [];
+          for (let k = 0; k < anchoMax && x + k < w - 1 && tapable(i + k); k++) {
+            p.push(i + k);
+            if (!pasa(i + k + 1)) {
+              probar([...p]);
+              break;
+            }
+          }
+        }
+        if (!pasa(i - w)) {
+          const p = [];
+          for (let k = 0; k < anchoMax && y + k < h - 1 && tapable(i + k * w); k++) {
+            p.push(i + k * w);
+            if (!pasa(i + (k + 1) * w)) {
+              probar([...p]);
+              break;
+            }
+          }
+        }
+      }
+    }
+    const porZona = /* @__PURE__ */ new Map();
+    for (const r of res) {
+      const k = r.celdas[0] + ":" + r.tam;
+      const o = porZona.get(k);
+      if (!o || r.puerta.length < o.puerta.length) porZona.set(k, r);
+    }
+    return [...porZona.values()].sort((a, b) => b.dist - a.dist);
+  }
+
   // adapters/onepiece.js
   var onepiece_exports = {};
   __export(onepiece_exports, {
@@ -441,6 +529,92 @@ var WorldGen = (() => {
       mapa: { bioma: bioma.id, nombre: bioma.nombre, enemigosDe: bioma.enemigosDe, colores: bioma.colores, walkPoly, obstaculos, decoracion },
       check
     };
+  }
+
+  // adapters/pokedive.js
+  var pokedive_exports = {};
+  __export(pokedive_exports, {
+    T: () => T,
+    analizarPiso: () => analizarPiso,
+    planearSala: () => planearSala,
+    solida: () => solida
+  });
+  var T = {
+    Floor: 0,
+    Wall: 1,
+    Water: 2,
+    Grass: 3,
+    Rock: 4,
+    Lava: 5,
+    Deep: 6,
+    Boulder: 7,
+    Thicket: 8,
+    Quicksand: 9,
+    CurrentE: 10,
+    CurrentW: 11,
+    CurrentS: 12,
+    CurrentN: 13,
+    Fire: 14,
+    Ice: 15
+  };
+  var solida = (t) => t === T.Wall || t === T.Rock || t === T.Lava || t === T.Deep || t === T.Boulder || t === T.Thicket;
+  var TS = 16;
+  var casilla = (L, p) => Math.floor(p.y / TS) * L.width + Math.floor(p.x / TS);
+  var centroPx = (L, i) => ({ x: i % L.width * TS + TS / 2, y: Math.floor(i / L.width) * TS + TS / 2 });
+  function analizarPiso(L) {
+    const w = L.width, h = L.height, tile = (i) => L.tiles[i / w | 0][i % w];
+    const pasa = (i) => !solida(tile(i));
+    const d = distancias(w, h, pasa, L.spawns.map((s) => casilla(L, s)));
+    let caminables = 0, alcanzables = 0;
+    for (let i = 0; i < w * h; i++) if (pasa(i)) {
+      caminables++;
+      if (d[i] >= 0) alcanzables++;
+    }
+    return {
+      forma: L.shape,
+      ancho: w,
+      alto: h,
+      caminables,
+      alcanzables,
+      hastaEscalera: d[casilla(L, L.stairs)],
+      hastaRescate: d[casilla(L, L.rescue)],
+      cofres: (L.chests || []).length,
+      jefe: !!L.boss
+    };
+  }
+  function planearSala(L, semilla, { abre = {}, ocupado = [], distMin = 12 } = {}) {
+    var _a, _b;
+    if (L.boss || L.arena) return null;
+    const rng = createRng(`${semilla}|sala`);
+    const w = L.width, h = L.height, tile = (i) => L.tiles[i / w | 0][i % w];
+    const pasa = (i) => !solida(tile(i));
+    const tapable = (i) => tile(i) === T.Floor || tile(i) === T.Grass;
+    const inicios = L.spawns.map((s) => casilla(L, s));
+    const importantes = [L.stairs, L.rescue, ...L.spawns, ...ocupado, (_a = L.camp) == null ? void 0 : _a.bag, (_b = L.camp) == null ? void 0 : _b.rope, L.landmark].filter(Boolean).map((p) => casilla(L, p));
+    const bolsillos = buscarBolsillos({ w, h, pasa, tapable, inicios, importantes, min: 10, max: 70, anchoMax: 3 });
+    const buenos = bolsillos.filter((b2) => b2.dist >= distMin);
+    if (!buenos.length) return null;
+    const b = buenos[Math.min(buenos.length - 1, rng.int(0, Math.min(2, buenos.length - 1)))];
+    const material = abre.fuego && abre.golpeRoca ? rng.pick([T.Thicket, T.Boulder]) : abre.fuego ? T.Thicket : abre.golpeRoca ? T.Boulder : null;
+    const mods = material === null ? [] : b.puerta.map((i) => [i, material]);
+    const dPuerta = distancias(w, h, (i) => pasa(i) && (b.celdas.includes(i) || b.puerta.includes(i)), b.puerta);
+    const libres = b.celdas.filter((i) => tile(i) === T.Floor || tile(i) === T.Grass).sort((x, y) => dPuerta[y] - dPuerta[x]);
+    const n = b.tam >= 30 ? 3 : 2;
+    const cofres = [];
+    for (const i of libres) {
+      if (cofres.length >= n) break;
+      if (cofres.every((c) => Math.abs(c % w - i % w) + Math.abs((c / w | 0) - (i / w | 0)) >= 3)) cofres.push(i);
+    }
+    if (!cofres.length) return null;
+    for (const c of cofres) {
+      for (const j of [c - 1, c + 1, c - w, c + w]) {
+        if (b.celdas.includes(j) && tile(j) === T.Floor && !cofres.includes(j) && rng.chance(0.6)) mods.push([j, T.Grass]);
+      }
+    }
+    const tipo = material === null ? "guardian" : "secreta";
+    const guardia = tipo === "guardian" ? centroPx(L, b.centro) : null;
+    const aviso = tipo === "secreta" ? material === T.Thicket ? { es: "Hay algo tras unos matorrales\u2026", en: "Something hides behind the thickets\u2026", sub: { es: "Un ataque de Fuego los quema", en: "A Fire attack burns them" } } : { es: "Hay algo tras unas rocas\u2026", en: "Something hides behind the boulders\u2026", sub: { es: "Golpe Roca las rompe", en: "Rock Smash breaks them" } } : { es: "Un alfa guarda un tesoro en este piso", en: "An alpha guards a treasure on this floor", sub: { es: "V\xE9ncelo para llevarte sus cofres", en: "Beat it to claim its chests" } };
+    return { tipo, mods, cofres: cofres.map((i) => centroPx(L, i)), guardia, puerta: b.puerta, celdas: b.celdas, aviso };
   }
 
   // biomas/onepiece/desierto.json
@@ -520,8 +694,8 @@ var WorldGen = (() => {
   };
 
   // src/index.js
-  var version = "0.2";
-  var core = { createRng, hashSeed, createNoise, geom: geom_exports, shapes: shapes_exports, poissonDisk, validate: validate_exports };
+  var version = "0.3";
+  var core = { createRng, hashSeed, createNoise, geom: geom_exports, shapes: shapes_exports, poissonDisk, validate: validate_exports, analisis: analisis_exports };
   var biomas = {
     onepiece: { desierto: desierto_default, nieve: nieve_default, bosque: bosque_default, ciudad: ciudad_default }
   };
@@ -530,7 +704,8 @@ var WorldGen = (() => {
       ...onepiece_exports,
       /** Atajo: generarIsla(semilla, "nieve") */
       isla: (semilla, bioma = "desierto", opciones) => generarIsla(semilla, typeof bioma === "string" ? biomas.onepiece[bioma] : bioma, opciones)
-    }
+    },
+    pokedive: pokedive_exports
   };
   return __toCommonJS(index_exports);
 })();

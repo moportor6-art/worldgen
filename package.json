@@ -1,12 +1,12 @@
 {
   "name": "worldgen",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Generador de mapas para los ports (One Piece, PokéDive, PokéIsaac, PokéBonk, DBZ, Pokesurvivor)",
   "type": "module",
   "private": true,
   "scripts": {
-    "test": "node test/run.mjs",
-    "build": "esbuild src/index.js --bundle --format=iife --global-name=WorldGen --target=es2019 --outfile=dist/worldgen.js --legal-comments=none",
+    "test": "node test/run.mjs && node test/pokedive.mjs",
+    "build": "esbuild src/index.js --bundle --format=iife --global-name=WorldGen --target=es2019 --outfile=dist/worldgen.js --legal-comments=none && esbuild src/index.js --bundle --format=esm --target=es2020 --outfile=dist/worldgen.mjs --legal-comments=none",
     "preview": "node tools/preview.mjs"
   },
   "devDependencies": {
