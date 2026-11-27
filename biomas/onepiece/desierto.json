@@ -1,0 +1,17 @@
+{
+  "id": "desierto",
+  "nombre": "Isla del desierto",
+  "enemigosDe": "alabasta",
+  "colores": { "mar": "#2a7fb8", "orilla": "#e9d39b", "suelo": "#d9b46a", "borde": "#a8834a" },
+  "isla": { "rugosidad": 0.42, "detalle": 1.4 },
+  "separacion": 230,
+  "obstaculos": [
+    { "tipo": "roca", "peso": 5, "color": "#8c6a3f", "r": [22, 38], "largo": [0, 40] },
+    { "tipo": "palmera", "peso": 2, "color": "#4f8a3a", "r": [16, 20], "largo": [0, 0] },
+    { "tipo": "ruina", "peso": 1, "color": "#b89562", "r": [12, 16], "largo": [140, 260] }
+  ],
+  "decoracion": [
+    { "tipo": "duna", "color": "#e2c27f", "separacion": 120 },
+    { "tipo": "huesos", "color": "#efe6d0", "separacion": 340 }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "bosque",
+  "nombre": "Isla selvática",
+  "enemigosDe": "syrup",
+  "colores": { "mar": "#24889f", "orilla": "#e6d8a3", "suelo": "#6fae4f", "borde": "#3f7a35" },
+  "isla": { "rugosidad": 0.5, "detalle": 2.1 },
+  "separacion": 190,
+  "obstaculos": [
+    { "tipo": "arbol", "peso": 6, "color": "#2e6b2c", "r": [20, 30], "largo": [0, 0] },
+    { "tipo": "tronco", "peso": 2, "color": "#7a5230", "r": [12, 16], "largo": [70, 150] },
+    { "tipo": "roca", "peso": 1, "color": "#7c7c70", "r": [20, 30], "largo": [0, 20] }
+  ],
+  "decoracion": [
+    { "tipo": "flores", "color": "#f2d14b", "separacion": 130 },
+    { "tipo": "arbusto", "color": "#4d9440", "separacion": 100 }
+  ]
+}

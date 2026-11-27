@@ -1,0 +1,17 @@
+{
+  "id": "nieve",
+  "nombre": "Isla invernal",
+  "enemigosDe": "drum",
+  "colores": { "mar": "#3a6f9a", "orilla": "#dfe8ef", "suelo": "#f4f8fb", "borde": "#9fb3c4" },
+  "isla": { "rugosidad": 0.3, "detalle": 1.8 },
+  "separacion": 210,
+  "obstaculos": [
+    { "tipo": "pino", "peso": 5, "color": "#2f5a44", "r": [18, 24], "largo": [0, 0] },
+    { "tipo": "roca", "peso": 2, "color": "#7d8c99", "r": [24, 36], "largo": [0, 30] },
+    { "tipo": "hielo", "peso": 1, "color": "#a9d6ef", "r": [14, 18], "largo": [90, 180] }
+  ],
+  "decoracion": [
+    { "tipo": "monticulo", "color": "#ffffff", "separacion": 110 },
+    { "tipo": "huellas", "color": "#cfdbe5", "separacion": 260 }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "ciudad",
+  "nombre": "Puerto de la Marina",
+  "enemigosDe": "shelltown",
+  "colores": { "mar": "#2c78a8", "orilla": "#c9b98f", "suelo": "#b7aa92", "borde": "#6f6454" },
+  "isla": { "rugosidad": 0.22, "detalle": 1.2 },
+  "separacion": 250,
+  "obstaculos": [
+    { "tipo": "casa", "peso": 4, "color": "#8a5a44", "r": [34, 48], "largo": [40, 110] },
+    { "tipo": "barril", "peso": 3, "color": "#6b4a2b", "r": [14, 18], "largo": [0, 0] },
+    { "tipo": "muro", "peso": 1, "color": "#9c9384", "r": [10, 13], "largo": [160, 300] }
+  ],
+  "decoracion": [
+    { "tipo": "adoquin", "color": "#a59a84", "separacion": 90 },
+    { "tipo": "farol", "color": "#f5d77a", "separacion": 300 }
+  ]
+}
