@@ -1,0 +1,3 @@
+{"id": "ciudad_destruida", "nombre": "Ciudad destruida", "base": "rocky",
+ "liquido": ["#5d6f80", "#4e5f70", "#404f5e"], "orilla": "#d6d0c2", "meseta": ["#8f8a82", "#76716a", "#5e5a54"], "mesetaLuz": "#c9c4bb",
+ "lagos": 0.05, "mesetas": 0.55, "crateres": 0.9, "pasto": 0.1, "cuadricula": true}

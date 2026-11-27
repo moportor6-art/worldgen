@@ -1,0 +1,6 @@
+{"name": "Tundra Helada", "liquid": "water", "prop": "crystal",
+ "floor": ["#dfe9f1", "#e7f0f6", "#d4e0ea"], "dirt": ["#bccbd8", "#b2c2d0", "#c5d3df"], "speck": "#c3d1dd", "light": "#ffffff",
+ "flowers": ["#9fd8ff", "#c9b8ff", "#ffffff"], "wallTop": ["#9fb3c6", "#a9bdd0", "#95a9bc"], "wallLight": "#d7e6f2", "wallEdge": "#2b3846",
+ "wallFace": ["#6b7f93", "#627589"], "wallFaceDark": "#3c4a59", "liq": "#7cc4e8", "liqDeep": "#5aa6cf", "foam": "#f0fbff", "shore": "#a7bccd",
+ "leaf": ["#a9e4f5", "#c8f0fb", "#e6faff", "#ffffff"], "trunk": ["#6f8aa6", "#89a4bf"], "rock": ["#8ea3b6", "#aabfd1", "#c7d9e8"], "grass": ["#a9c6d6", "#c3dbe8", "#dceef7"],
+ "terreno": {"liq_base": 0.08, "liq_grow": 0.14, "wall_grow": 0.24}}

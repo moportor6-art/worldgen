@@ -734,6 +734,539 @@ var WorldGen = (() => {
     return out;
   }
 
+  // adapters/pokebonk.js
+  var pokebonk_exports = {};
+  __export(pokebonk_exports, {
+    pueblo: () => pueblo,
+    ruta: () => ruta
+  });
+  var TECHOS = ["techoR", "techoA", "techoV", "techoL"];
+  function lienzo(R) {
+    const V = /* @__PURE__ */ new Map(), suelo = /* @__PURE__ */ new Map(), cruces = [], vallas = [], col = [], puertas = [];
+    const W = R.x1 - R.x0 + 1, D = R.z1 - R.z0 + 1;
+    const ocupado = new Uint8Array(W * D);
+    const oc = (x, z) => x < R.x0 || x > R.x1 || z < R.z0 || z > R.z1 ? 1 : ocupado[(z - R.z0) * W + (x - R.x0)];
+    const marca = (x, z, v = 1) => {
+      if (x >= R.x0 && x <= R.x1 && z >= R.z0 && z <= R.z1) ocupado[(z - R.z0) * W + (x - R.x0)] = v;
+    };
+    const libreRect = (x0, x1, z0, z1) => {
+      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if (oc(x, z)) return false;
+      return true;
+    };
+    const pon = (x, y, z, b) => V.set(`${x},${y},${z}`, b);
+    const c = {
+      R,
+      V,
+      suelo,
+      cruces,
+      vallas,
+      col,
+      puertas,
+      W,
+      D,
+      oc,
+      marca,
+      libreRect,
+      pon,
+      camino(x0, x1, z0, z1, t = "gravel_dirt") {
+        for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) {
+          suelo.set(`${x},${z}`, t);
+          if (oc(x, z) === 0) marca(x, z, 2);
+        }
+      },
+      arbol(x, z, alto = 4) {
+        for (let i = 0; i < alto; i++) pon(x, i, z, "tronco");
+        for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (let dy = alto - 1; dy <= alto; dy++) if (dx || dz || dy === alto) pon(x + dx, dy, z + dz, "hojas");
+        pon(x, alto + 1, z, "hojas");
+        col.push({ x: x + 0.5, z: z + 0.5, r: 0.7, h: alto + 2 });
+        marca(x, z);
+      },
+      poste(x, z, arriba, alto = 1, base = "madera", r = 0.45) {
+        for (let y = 0; y < alto; y++) pon(x, y, z, base);
+        pon(x, alto, z, arriba);
+        col.push({ x: x + 0.5, z: z + 0.5, r, h: alto + 1.2 });
+        marca(x, z);
+      },
+      valla(x0, z0, x1, z1) {
+        const dx = Math.sign(x1 - x0), dz = Math.sign(z1 - z0), L = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
+        for (let i = 0; i <= L; i++) {
+          const x = x0 + dx * i, z = z0 + dz * i;
+          if (oc(x, z) === 2) continue;
+          vallas.push([x, z, dx !== 0]);
+          col.push({ x: x + 0.5, z: z + 0.5, r: 0.45, h: 1.3 });
+          marca(x, z);
+        }
+      },
+      // Casa de dos aguas como casa() de paleta.js, con la puerta al sur o al norte
+      casa({ x0, z0, w = 7, d = 6, alt = 4, techo = "techoR", pared = "pared", puertaSur = true, chimenea = false, que = "casa" }) {
+        const x1 = x0 + w - 1, z1 = z0 + d - 1, zp = puertaSur ? z1 : z0, xp = x0 + Math.floor(w / 2);
+        for (let y = 0; y < alt; y++) for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+          if (x !== x0 && x !== x1 && z !== z0 && z !== z1) continue;
+          let b = y === 0 ? "borde" : pared;
+          if (y === 2 && ((z === z0 || z === z1) && (x === x0 + 1 || x === x1 - 1) || (x === x0 || x === x1) && (z - z0) % 3 === 1)) b = "ventana";
+          if (z === zp && x === xp && y < 2) b = "puerta";
+          pon(x, y, z, b);
+        }
+        const nt = Math.ceil(d / 2) + 1;
+        for (let i = 0; i < nt; i++) for (let x = x0 - 1; x <= x1 + 1; x++) {
+          pon(x, alt + i, z0 - 1 + i, techo);
+          pon(x, alt + i, z1 + 1 - i, techo);
+        }
+        for (let i = 0; i < nt - 1; i++) for (let z = z0 + i; z <= z1 - i; z++) {
+          pon(x0, alt + i, z, pared);
+          pon(x1, alt + i, z, pared);
+        }
+        if (chimenea) for (let y = alt; y < alt + nt + 1; y++) pon(x1 - 1, y, z0 + 1, "ladrillo");
+        for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if (x === x0 || x === x1 || z === z0 || z === z1) col.push({ x: x + 0.5, z: z + 0.5, r: 0.75, h: alt + nt + 1 });
+        for (let x = x0 - 1; x <= x1 + 1; x++) for (let z = z0 - 1; z <= z1 + 1; z++) marca(x, z);
+        const p = { xp, zp: puertaSur ? z1 + 1 : z0 - 1, sur: puertaSur, que };
+        puertas.push(p);
+        return p;
+      },
+      flores(rng, x0, x1, z0, z1, d = 2) {
+        const k = rng.int(0, d - 1);
+        for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if (!c.oc(x, z) && ((x * 3 + z * 5 + k) % d + d) % d === 0) cruces.push([x, 0, z, rng.chance(0.3) ? "mushroom_red" : "grass2"]);
+      },
+      hierba(rng, x0, x1, z0, z1, p = 0.85) {
+        for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if (!c.oc(x, z) && rng.chance(p)) cruces.push([x, 0, z, rng.chance(0.5) ? "grass3" : "grass4"]);
+      }
+    };
+    return c;
+  }
+  function validar(c, ini) {
+    const { R, W, D } = c;
+    const bloq = new Uint8Array(W * D);
+    for (const k of c.col) {
+      const x = Math.floor(k.x), z = Math.floor(k.z);
+      if (x >= R.x0 && x <= R.x1 && z >= R.z0 && z <= R.z1) bloq[(z - R.z0) * W + (x - R.x0)] = 1;
+    }
+    for (const [k, t] of c.suelo) if (t === "water") {
+      const [x, z] = k.split(",").map(Number);
+      bloq[(z - R.z0) * W + (x - R.x0)] = 1;
+    }
+    const idx = (x, z) => (z - R.z0) * W + (x - R.x0);
+    const d = distancias(W, D, (i) => !bloq[i], [idx(ini.x, ini.z)]);
+    const sinAcceso = c.puertas.filter((p) => d[idx(p.xp, p.zp)] < 0).length;
+    let libres = 0, alcanzadas = 0;
+    for (let i = 0; i < W * D; i++) if (!bloq[i]) {
+      libres++;
+      if (d[i] >= 0) alcanzadas++;
+    }
+    return { ok: sinAcceso === 0 && alcanzadas / libres > 0.9, sinAcceso, accesible: +(100 * alcanzadas / libres).toFixed(1) };
+  }
+  function salida(c, ini, tipo, extra = {}) {
+    const v = validar(c, ini);
+    return {
+      tipo,
+      R: c.R,
+      ini,
+      V: [...c.V].map(([k, b]) => [...k.split(",").map(Number), b]),
+      suelo: [...c.suelo].map(([k, t]) => [...k.split(",").map(Number), t]),
+      cruces: c.cruces,
+      vallas: c.vallas,
+      col: c.col,
+      puertas: c.puertas,
+      puntos: [],
+      cubos: [],
+      stats: { valido: v.ok, accesible: v.accesible, puertasSinAcceso: v.sinAcceso, bloques: c.V.size, casas: c.puertas.length },
+      ...extra
+    };
+  }
+  function pueblo(semilla, { ancho = 56, largo = 64, casas = 6, estanque = true } = {}) {
+    const rng = createRng(`${semilla}|pueblo`);
+    const R = { x0: -ancho / 2, x1: ancho / 2, z0: -largo / 2, z1: largo / 2 };
+    const c = lienzo(R);
+    c.camino(-1, 1, R.z0, R.z1 - 10);
+    const cruces = rng.shuffle([-14, -2, 10]).slice(0, rng.int(1, 2));
+    for (const z of cruces) c.camino(R.x0 + 6, R.x1 - 6, z - 1, z + 1);
+    if (estanque) {
+      for (let x = R.x0 + 4; x <= R.x1 - 4; x++) for (let z = R.z1 - 8; z <= R.z1 - 1; z++) {
+        c.suelo.set(`${x},${z}`, z === R.z1 - 8 ? "sand" : "water");
+        c.marca(x, z);
+      }
+      for (let z = R.z1 - 10; z <= R.z1 - 4; z++) for (let x = -1; x <= 1; x++) {
+        c.suelo.set(`${x},${z}`, "wood");
+        c.marca(x, z, 2);
+      }
+    }
+    for (let x = R.x0 + 1; x <= R.x1 - 1; x += 3) if (Math.abs(x) > 4) c.arbol(x, R.z0 + 2, rng.int(3, 5));
+    for (let z = R.z0 + 5; z <= R.z1 - (estanque ? 11 : 3); z += 3) {
+      c.arbol(R.x0 + 1, z, rng.int(3, 5));
+      c.arbol(R.x1 - 1, z, rng.int(3, 5));
+    }
+    const ztodas = [...cruces];
+    let puestas = 0;
+    for (let intento2 = 0; intento2 < 400 && puestas < casas; intento2++) {
+      const w = rng.pick([7, 7, 9, 11]), d = rng.pick([6, 6, 8]);
+      const zc = rng.pick(ztodas), sur = rng.chance(0.5);
+      const x0 = rng.int(R.x0 + 4, R.x1 - 4 - w);
+      const z0 = sur ? zc - 2 - d - rng.int(1, 3) : zc + 2 + rng.int(1, 3);
+      if (Math.abs(x0 + w / 2) < w / 2 + 3) continue;
+      if (!c.libreRect(x0 - 2, x0 + w + 1, z0 - 2, z0 + d + 1)) continue;
+      const p = c.casa({ x0, z0, w, d, alt: w >= 11 ? 5 : 4, techo: rng.pick(TECHOS), pared: rng.chance(0.25) ? "blanco" : "pared", puertaSur: sur, chimenea: rng.chance(0.5), que: `casa-${puestas + 1}` });
+      c.camino(p.xp, p.xp, Math.min(p.zp, zc), Math.max(p.zp, zc));
+      const dz = sur ? 1 : -1;
+      if (!c.oc(p.xp - 2, p.zp)) c.poste(p.xp - 2, p.zp, "buzon", 1, "madera", 0.4);
+      if (!c.oc(p.xp + 2, p.zp)) c.poste(p.xp + 2, p.zp, "cartel");
+      c.flores(rng, x0, x0 + w - 1, p.zp + dz, p.zp + dz, 3);
+      puestas++;
+    }
+    for (let z = R.z0 + 8; z <= R.z1 - 12; z += 9) for (const x of [-3, 3]) if (!c.oc(x, z)) c.poste(x, z, "luz", 3, "piedra", 0.4);
+    for (let k = 0; k < 2; k++) {
+      const x0 = rng.int(R.x0 + 4, R.x1 - 14), z0 = rng.int(R.z0 + 6, R.z1 - 20);
+      if (Math.abs(x0 + 5) < 9 || !c.libreRect(x0, x0 + 9, z0, z0 + 7)) continue;
+      c.valla(x0, z0, x0 + 9, z0);
+      c.valla(x0, z0 + 7, x0 + 9, z0 + 7);
+      c.valla(x0, z0 + 1, x0, z0 + 6);
+      c.valla(x0 + 9, z0 + 1, x0 + 9, z0 + 2);
+      c.valla(x0 + 9, z0 + 5, x0 + 9, z0 + 6);
+      c.flores(rng, x0 + 1, x0 + 8, z0 + 1, z0 + 6, 2);
+    }
+    return salida(c, { x: 0, z: R.z0 + 4 }, "pueblo");
+  }
+  function ruta(semilla, { ancho = 36, largo = 90 } = {}) {
+    const rng = createRng(`${semilla}|ruta`);
+    const noise = createNoise(`${semilla}|ruta`);
+    const R = { x0: -ancho / 2, x1: ancho / 2, z0: -largo / 2, z1: largo / 2 };
+    const c = lienzo(R);
+    const centro = (z) => Math.round(noise.fbm(0.3, z * 0.035, { octaves: 2 }) * (ancho / 2 - 8));
+    for (let z = R.z0; z <= R.z1; z++) {
+      const x = centro(z);
+      c.camino(x - 1, x + 1, z, z);
+    }
+    for (let z = R.z0 + 14; z <= R.z1 - 14; z += rng.int(16, 24)) {
+      const xc = centro(z);
+      for (let x = R.x0 + 2; x <= R.x1 - 2; x++) {
+        if (Math.abs(x - xc) <= 3 || c.oc(x, z)) continue;
+        c.pon(x, 0, z, "bordillo");
+        c.col.push({ x: x + 0.5, z: z + 0.5, r: 0.5, h: 1 });
+        c.marca(x, z);
+      }
+    }
+    for (let x = R.x0 + 2; x <= R.x1 - 2; x++) for (let z = R.z0 + 2; z <= R.z1 - 2; z++) {
+      if (Math.abs(x - centro(z)) > 3 && noise.fbm(x * 0.12 + 40, z * 0.12, { octaves: 2 }) > 0.25 && !c.oc(x, z)) c.cruces.push([x, 0, z, rng.chance(0.5) ? "grass3" : "grass4"]);
+    }
+    for (let z = R.z0; z <= R.z1; z += 3) {
+      c.arbol(R.x0 + 1, z, rng.int(3, 5));
+      c.arbol(R.x1 - 1, z, rng.int(3, 5));
+    }
+    for (let k = 0; k < Math.round(largo / 10); k++) {
+      const x = rng.int(R.x0 + 4, R.x1 - 4), z = rng.int(R.z0 + 6, R.z1 - 6);
+      if (Math.abs(x - centro(z)) > 4 && c.libreRect(x - 1, x + 1, z - 1, z + 1)) c.arbol(x, z, rng.int(3, 5));
+    }
+    c.poste(centro(R.z0 + 4) + 3, R.z0 + 4, "cartel");
+    c.poste(centro(R.z1 - 4) - 3, R.z1 - 4, "cartel");
+    return salida(c, { x: centro(R.z0 + 2), z: R.z0 + 2 }, "ruta");
+  }
+
+  // adapters/pokesurvivor.js
+  var pokesurvivor_exports = {};
+  __export(pokesurvivor_exports, {
+    FLOOR: () => FLOOR,
+    LIQUID: () => LIQUID,
+    WALL: () => WALL,
+    estructuras: () => estructuras,
+    mundo: () => mundo,
+    terreno: () => terreno
+  });
+  var FLOOR = 0;
+  var WALL = 1;
+  var LIQUID = 2;
+  function terreno(semilla, { liq_base = 0.05, liq_grow = 0.17, wall_grow = 0.27 } = {}) {
+    const n = createNoise(`${semilla}|terreno`);
+    return (tx, ty) => {
+      const d = Math.hypot(tx + 0.5, ty + 0.5);
+      if (d < 9) return FLOOR;
+      const ramp = Math.min(1, (d - 9) / 8);
+      const lago = (n.fbm(tx / 14 + 50, ty / 14, { octaves: 3 }) + 1) / 2;
+      if (lago < liq_base + liq_grow * ramp * 0.6) return LIQUID;
+      if ((n.fbm(tx / 8, ty / 8, { octaves: 3 }) + 1) / 2 > 1 - wall_grow * ramp * 0.9) return WALL;
+      return FLOOR;
+    };
+  }
+  var ESTR = {
+    ruinas(rng, t) {
+      const w = rng.int(11, 15), h = rng.int(9, 13);
+      const g = rejilla(w, h, " ");
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const borde = x === 0 || y === 0 || x === w - 1 || y === h - 1;
+        g[y][x] = borde ? rng.chance(0.78) ? "#" : "." : ".";
+      }
+      for (let k = 0; k < rng.int(2, 4); k++) g[rng.int(2, h - 3)][rng.int(2, w - 3)] = "#";
+      for (const [x, y] of [[w >> 1, 0], [w >> 1, h - 1], [0, h >> 1], [w - 1, h >> 1]]) g[y][x] = ".";
+      return g;
+    },
+    lago(rng) {
+      const r = rng.int(5, 8), w = r * 2 + 3, h = r * 2 + 3;
+      const g = rejilla(w, h, " ");
+      const n = createNoise(rng.int(0, 1e9));
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const d = Math.hypot(x - w / 2 + 0.5, y - h / 2 + 0.5) / r + n.fbm(x * 0.3, y * 0.3) * 0.25;
+        g[y][x] = d < 0.8 ? "~" : d < 1.05 ? "." : " ";
+      }
+      const c = w >> 1;
+      for (let y = c - 1; y <= c + 1; y++) for (let x = c - 1; x <= c + 1; x++) g[y][x] = ".";
+      for (let x = c + 2; x < w; x++) if (g[c][x] === "~") g[c][x] = ".";
+      return g;
+    },
+    arena(rng) {
+      const r = rng.int(7, 9), w = r * 2 + 1;
+      const g = rejilla(w, w, " ");
+      for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+        const d = Math.hypot(x - r, y - r);
+        g[y][x] = d <= r - 1 ? "." : d <= r ? "#" : " ";
+      }
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * Math.PI * 2;
+        g[Math.round(r + Math.sin(a) * (r - 3))][Math.round(r + Math.cos(a) * (r - 3))] = "#";
+      }
+      for (const [x, y] of [[r, 0], [r, w - 1], [0, r], [w - 1, r]]) g[y][x] = ".";
+      for (const [x, y] of [[r, 1], [r, w - 2], [1, r], [w - 2, r]]) g[y][x] = ".";
+      return g;
+    },
+    laberinto(rng) {
+      const cw = rng.int(3, 4), ch = rng.int(3, 4), w = cw * 2 + 1, h = ch * 2 + 1;
+      const g = rejilla(w, h, "#");
+      const vis = /* @__PURE__ */ new Set(), pila = [[0, 0]];
+      vis.add("0,0");
+      g[1][1] = ".";
+      while (pila.length) {
+        const [x, y] = pila[pila.length - 1];
+        const op = rng.shuffle([[1, 0], [-1, 0], [0, 1], [0, -1]]).filter(([dx2, dy2]) => x + dx2 >= 0 && y + dy2 >= 0 && x + dx2 < cw && y + dy2 < ch && !vis.has(`${x + dx2},${y + dy2}`));
+        if (!op.length) {
+          pila.pop();
+          continue;
+        }
+        const [dx, dy] = op[0];
+        g[y * 2 + 1 + dy][x * 2 + 1 + dx] = ".";
+        g[(y + dy) * 2 + 1][(x + dx) * 2 + 1] = ".";
+        vis.add(`${x + dx},${y + dy}`);
+        pila.push([x + dx, y + dy]);
+      }
+      g[1][0] = ".";
+      g[h - 2][w - 1] = ".";
+      for (let k = 0; k < 3; k++) {
+        const x = rng.int(1, w - 2), y = rng.int(1, h - 2);
+        if ((x + y) % 2) g[y][x] = ".";
+      }
+      return g;
+    }
+  };
+  function rejilla(w, h, v) {
+    return Array.from({ length: h }, () => new Array(w).fill(v));
+  }
+  function abierta(g) {
+    const h = g.length, w = g[0].length;
+    const pasa = (i) => g[i / w | 0][i % w] !== "#" && g[i / w | 0][i % w] !== "~";
+    const bordes = [];
+    for (let x = 0; x < w; x++) bordes.push(x, (h - 1) * w + x);
+    for (let y = 0; y < h; y++) bordes.push(y * w, y * w + w - 1);
+    const d = distancias(w, h, pasa, bordes);
+    for (let i = 0; i < w * h; i++) if (g[i / w | 0][i % w] === "." && d[i] < 0) return false;
+    return true;
+  }
+  function estructuras(semilla, { cantidad = 10, radioMin = 18, radioMax = 90, tipos = Object.keys(ESTR) } = {}) {
+    const rng = createRng(`${semilla}|estructuras`);
+    const out = [];
+    for (let intento2 = 0; intento2 < cantidad * 30 && out.length < cantidad; intento2++) {
+      const tipo = tipos[out.length % tipos.length];
+      const g = ESTR[tipo](rng);
+      if (!abierta(g)) continue;
+      const h = g.length, w = g[0].length;
+      const a = rng.range(0, Math.PI * 2), r = rng.range(radioMin, radioMax);
+      const tx = Math.round(Math.cos(a) * r - w / 2), ty = Math.round(Math.sin(a) * r - h / 2);
+      const choca = out.some((o) => tx < o.tx + o.w + 6 && tx + w + 6 > o.tx && ty < o.ty + o.h + 6 && ty + h + 6 > o.ty);
+      if (choca) continue;
+      out.push({ tipo, tx, ty, w, h, filas: g.map((f) => f.join("")) });
+    }
+    return out;
+  }
+  function mundo(semilla, bioma = {}, opciones = {}) {
+    const base = terreno(semilla, bioma.terreno);
+    const est = estructuras(semilla, opciones);
+    const mapa = /* @__PURE__ */ new Map();
+    for (const e of est) e.filas.forEach((f, y) => [...f].forEach((c, x) => {
+      if (c !== " ") mapa.set(`${e.tx + x},${e.ty + y}`, c === "#" ? WALL : c === "~" ? LIQUID : FLOOR);
+    }));
+    return { estructuras: est, terrain: (tx, ty) => {
+      var _a;
+      return (_a = mapa.get(`${tx},${ty}`)) != null ? _a : base(tx, ty);
+    } };
+  }
+
+  // adapters/dbz.js
+  var dbz_exports = {};
+  __export(dbz_exports, {
+    tema: () => tema,
+    validar: () => validar2
+  });
+  var hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  var INICIO_LIBRE = 320;
+  function tema(semilla, e) {
+    var _a, _b, _c, _d;
+    const n = createNoise(`${semilla}|dbz`);
+    const sn = hashSeed(`${semilla}|dbz`);
+    const lagos = (_a = e.lagos) != null ? _a : 0.3, mesetas = (_b = e.mesetas) != null ? _b : 0.3, crateres = (_c = e.crateres) != null ? _c : 0.3, pasto = (_d = e.pasto) != null ? _d : 0.4;
+    const CR = 520;
+    const crater = (wx, wy) => {
+      const gx = Math.floor(wx / CR), gy = Math.floor(wy / CR);
+      let best = 1e9;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const h = hash(gx + i, gy + j, sn);
+        if (h > crateres) continue;
+        const cx = (gx + i + 0.2 + hash(gx + i, gy + j, sn + 1) * 0.6) * CR, cy = (gy + j + 0.2 + hash(gx + i, gy + j, sn + 2) * 0.6) * CR;
+        const r = 60 + hash(gx + i, gy + j, sn + 3) * 90;
+        best = Math.min(best, Math.hypot(wx - cx, wy - cy) / r);
+      }
+      return best;
+    };
+    const lejos = (wx, wy) => Math.min(1, Math.max(0, (Math.hypot(wx, wy) - INICIO_LIBRE) / 400));
+    const agua = (wx, wy) => {
+      if (e.ring) {
+        const d = Math.hypot(wx, wy) / 1500 + n.fbm(wx / 500, wy / 500) * 0.25;
+        if (d > 1) return true;
+      }
+      return lejos(wx, wy) > 0 && n.fbm(wx / 700 + 31, wy / 700 - 17, { octaves: 3 }) < -0.6 + lagos * 0.5 * lejos(wx, wy);
+    };
+    const meseta = (wx, wy) => {
+      if (e.ring && Math.max(Math.abs(wx), Math.abs(wy)) < 140 && Math.max(Math.abs(wx), Math.abs(wy)) > 110) return false;
+      if (e.cuadricula) {
+        const bx = (wx % 420 + 420) % 420, by = (wy % 420 + 420) % 420;
+        if (bx < 90 || by < 90) return false;
+        return lejos(wx, wy) > 0.3 && hash(Math.floor(wx / 420), Math.floor(wy / 420), sn + 9) < mesetas;
+      }
+      return lejos(wx, wy) > 0.2 && n.fbm(wx / 260 - 50, wy / 260 + 80, { octaves: 3 }) > 0.6 - mesetas * 0.45 * lejos(wx, wy);
+    };
+    const blocked = (wx, wy) => agua(wx, wy) || meseta(wx, wy);
+    const ground = (wx, wy) => {
+      if (e.ring && Math.max(Math.abs(wx), Math.abs(wy)) <= 140) return 1;
+      const c = crater(wx, wy);
+      if (c < 0.75) return 0;
+      if (c < 1) return 1;
+      if (e.cuadricula) {
+        const bx = (wx % 420 + 420) % 420, by = (wy % 420 + 420) % 420;
+        if (bx < 90 || by < 90) return 1;
+      }
+      if (n.fbm(wx / 160 + 77, wy / 160 - 31) > 0.6 - pasto * 0.6) return 2;
+      if (n.fbm(wx / 95, wy / 95) > 0.5) return 1;
+      return 0;
+    };
+    const L = e.liquido.map(hex), M = e.meseta.map(hex), luz = hex(e.mesetaLuz), orilla = hex(e.orilla);
+    const pixelExtra = (wx, wy) => {
+      if (agua(wx, wy)) {
+        const near = !agua(wx + 10, wy) || !agua(wx - 10, wy) || !agua(wx, wy + 10) || !agua(wx, wy - 10);
+        if (near) return orilla;
+        return L[n.simplex(wx / 40, wy / 40) > 0.3 ? 0 : n.simplex(wx / 90, wy / 90) > 0 ? 1 : 2];
+      }
+      if (meseta(wx, wy)) {
+        if (!meseta(wx, wy - 8)) return luz;
+        if (!meseta(wx, wy + 14)) return M[2];
+        return M[n.simplex(wx / 30, wy / 30) > 0.2 ? 0 : 1];
+      }
+      return null;
+    };
+    const keepProp = (p) => !blocked(p.x, p.y) && !(p.solid && Math.hypot(p.x, p.y) < INICIO_LIBRE);
+    return { id: e.id, nombre: e.nombre, base: e.base, ground, blocked, agua, meseta, pixelExtra, keepProp };
+  }
+  function validar2(t, radio = 2400, celda = 32) {
+    const w = Math.ceil(radio * 2 / celda), x0 = -radio;
+    const pasa = (i) => !t.blocked(x0 + i % w * celda + celda / 2, x0 + Math.floor(i / w) * celda + celda / 2);
+    const ini = Math.floor(w / 2) * w + Math.floor(w / 2);
+    const d = distancias(w, w, pasa, [ini]);
+    let libres = 0, alc = 0;
+    for (let i = 0; i < w * w; i++) if (pasa(i)) {
+      libres++;
+      if (d[i] >= 0) alc++;
+    }
+    return { accesible: +(100 * alc / libres).toFixed(1), libre: +(100 * libres / (w * w)).toFixed(1) };
+  }
+  function hash(x, y, s) {
+    let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 2147483647) | 0;
+    h = Math.imul(h ^ h >>> 13, 1274126177);
+    return ((h ^ h >>> 16) >>> 0) / 4294967296;
+  }
+
+  // adapters/overlord.js
+  var overlord_exports = {};
+  __export(overlord_exports, {
+    LEYENDA: () => LEYENDA,
+    expedicion: () => expedicion
+  });
+  var LEYENDA = { ".": "pasto", "=": "camino", h: "hierba alta", f: "flores", T: "\xE1rbol", "~": "agua", R: "roca" };
+  var BLOQUEA = /* @__PURE__ */ new Set(["T", "~", "R"]);
+  var TIPOS = {
+    bosque: { arbol: 0.42, agua: -0.75, roca: 0, hierba: 0.3, obst: "T" },
+    costa: { arbol: 0.62, agua: -0.42, roca: 0.02, hierba: 0.25, obst: "T" },
+    cueva: { arbol: 0.3, agua: -0.7, roca: 1, hierba: 0, obst: "R" }
+  };
+  function expedicion(semilla, { ancho = 24, alto = 40, tipo = "bosque", entrenadores = 4, objetos = 3 } = {}) {
+    const P = TIPOS[tipo] || TIPOS.bosque;
+    const rng = createRng(`${semilla}|ov`);
+    const n = createNoise(`${semilla}|ov`);
+    const g = Array.from({ length: alto }, () => new Array(ancho).fill("."));
+    const en = (x2, y) => x2 >= 0 && y >= 0 && x2 < ancho && y < alto;
+    for (let y = 0; y < alto; y++) for (let x2 = 0; x2 < ancho; x2++) {
+      const v = n.fbm(x2 * 0.16, y * 0.16, { octaves: 3 });
+      const borde = x2 === 0 || x2 === ancho - 1 || y === 0 || y === alto - 1;
+      if (borde || v > P.arbol) g[y][x2] = P.obst;
+      else if (v < P.agua) g[y][x2] = "~";
+      if (tipo === "costa" && x2 > ancho * 0.72 + n.fbm(0, y * 0.1) * 3) g[y][x2] = "~";
+    }
+    const entrada = { x: Math.floor(ancho / 2), y: alto - 1 }, salida2 = { x: rng.int(3, ancho - 4), y: 0 };
+    let x = entrada.x;
+    for (let y = alto - 1; y >= 0; y--) {
+      const objetivo = Math.round(entrada.x + (salida2.x - entrada.x) * (1 - y / (alto - 1)) + n.fbm(7, y * 0.12) * 5);
+      const paso = Math.sign(Math.max(2, Math.min(ancho - 3, objetivo)) - x);
+      for (const xx of [x, x + paso]) for (const dx of [0, 1]) if (en(xx + dx, y)) g[y][Math.max(1, Math.min(ancho - 2, xx + dx))] = "=";
+      x = Math.max(2, Math.min(ancho - 3, x + paso));
+    }
+    g[entrada.y][entrada.x] = "=";
+    g[salida2.y][salida2.x] = "=";
+    g[salida2.y][salida2.x + 1] = "=";
+    for (let y = 1; y < alto - 1; y++) for (let xx = 1; xx < ancho - 1; xx++) {
+      if (g[y][xx] === "." && n.fbm(xx * 0.22 + 40, y * 0.22, { octaves: 2 }) > 0.45 - P.hierba) g[y][xx] = "h";
+      else if (g[y][xx] === "." && rng.chance(0.03)) g[y][xx] = "f";
+    }
+    const W = ancho, pasa = (i) => !BLOQUEA.has(g[i / W | 0][i % W]);
+    const d = distancias(ancho, alto, pasa, [entrada.y * W + entrada.x]);
+    for (let i = 0; i < ancho * alto; i++) if (pasa(i) && d[i] < 0) g[i / W | 0][i % W] = P.obst;
+    const lista = [];
+    const cands = [];
+    for (let y = 3; y < alto - 4; y++) for (let xx = 1; xx < ancho - 1; xx++) {
+      if (g[y][xx] !== "." && g[y][xx] !== "h") continue;
+      for (const [dx, mira] of [[1, "derecha"], [-1, "izquierda"]]) if (g[y][xx + dx] === "=") cands.push({ x: xx, y, mira });
+    }
+    rng.shuffle(cands);
+    for (const c of cands) {
+      if (lista.length >= entrenadores) break;
+      if (lista.every((o) => Math.abs(o.y - c.y) >= 5)) {
+        lista.push(c);
+        g[c.y][c.x] = ".";
+      }
+    }
+    const dCam = distancias(ancho, alto, pasa, [...Array(ancho * alto).keys()].filter((i) => g[i / W | 0][i % W] === "="));
+    const lejos = [...Array(ancho * alto).keys()].filter((i) => pasa(i) && g[i / W | 0][i % W] !== "=" && !lista.some((o) => o.y * W + o.x === i)).sort((a, b) => dCam[b] - dCam[a]);
+    const objs = [];
+    for (const i of lejos) {
+      if (objs.length >= objetos) break;
+      const o = { x: i % W, y: i / W | 0 };
+      if (objs.every((p) => Math.abs(p.x - o.x) + Math.abs(p.y - o.y) > 6)) objs.push(o);
+    }
+    const dFin = distancias(ancho, alto, pasa, [entrada.y * W + entrada.x]);
+    return {
+      ancho,
+      alto,
+      tipo,
+      filas: g.map((f) => f.join("")),
+      entrada,
+      salida: salida2,
+      entrenadores: lista,
+      objetos: objs,
+      leyenda: LEYENDA,
+      stats: { valido: dFin[salida2.y * W + salida2.x] >= 0, pasos: dFin[salida2.y * W + salida2.x], hierba: g.flat().filter((c) => c === "h").length }
+    };
+  }
+
   // biomas/onepiece/desierto.json
   var desierto_default = {
     id: "desierto",
@@ -810,11 +1343,179 @@ var WorldGen = (() => {
     ]
   };
 
+  // biomas/pokesurvivor/playa.json
+  var playa_default = {
+    name: "Playa Coral",
+    liquid: "water",
+    prop: "tree",
+    floor: ["#e3cf8f", "#ead79a", "#d9c483"],
+    dirt: ["#cdb57a", "#c2aa70", "#d6bf86"],
+    speck: "#c9b273",
+    light: "#f5e6b4",
+    flowers: ["#ff8fa3", "#ffd166", "#ffffff"],
+    wallTop: ["#8d8a7f", "#97948a", "#828075"],
+    wallLight: "#c4c0b2",
+    wallEdge: "#3a3833",
+    wallFace: ["#5f5c54", "#56534c"],
+    wallFaceDark: "#35332e",
+    liq: "#2fb3c9",
+    liqDeep: "#1f8ea8",
+    foam: "#d9fbff",
+    shore: "#b89c5e",
+    leaf: ["#2e7d3a", "#3f9a45", "#5bb85a", "#86d26e"],
+    trunk: ["#8a6239", "#a87a4a"],
+    rock: ["#8d8a7f", "#a9a596", "#c7c3b4"],
+    grass: ["#6aa84f", "#8cc66a", "#b5e08f"],
+    terreno: { liq_base: 0.12, liq_grow: 0.2, wall_grow: 0.15 }
+  };
+
+  // biomas/pokesurvivor/pantano.json
+  var pantano_default = {
+    name: "Pantano Niebla",
+    liquid: "water",
+    prop: "dead",
+    floor: ["#4f5a3a", "#56623f", "#485235"],
+    dirt: ["#3f4630", "#454c34", "#393f2b"],
+    speck: "#3c4530",
+    light: "#6e7a52",
+    flowers: ["#c7a6ff", "#9fe870", "#e8e3a0"],
+    wallTop: ["#4a4f3e", "#525846", "#434838"],
+    wallLight: "#737a60",
+    wallEdge: "#1c1f16",
+    wallFace: ["#33372a", "#2d3125"],
+    wallFaceDark: "#1b1d15",
+    liq: "#4f6b4a",
+    liqDeep: "#3c5539",
+    foam: "#a9c79a",
+    shore: "#3a4430",
+    leaf: ["#3d4a2e", "#4f5e3a", "#617147", "#738553"],
+    trunk: ["#3b3326", "#4f4433"],
+    rock: ["#55594a", "#6e7360", "#888d78"],
+    grass: ["#46552f", "#5f7240", "#7d9252"],
+    terreno: { liq_base: 0.16, liq_grow: 0.22, wall_grow: 0.2 }
+  };
+
+  // biomas/pokesurvivor/desierto.json
+  var desierto_default2 = {
+    name: "Ruinas del Desierto",
+    liquid: "water",
+    prop: "dead",
+    floor: ["#c99a5b", "#d1a363", "#bf9153"],
+    dirt: ["#b0824a", "#a77a44", "#ba8b51"],
+    speck: "#b38549",
+    light: "#e6bd80",
+    flowers: ["#ff7b54", "#ffd36e", "#b6e36b"],
+    wallTop: ["#a8865a", "#b29062", "#9c7c52"],
+    wallLight: "#d4b07c",
+    wallEdge: "#3d2e1c",
+    wallFace: ["#7a5f3d", "#6f5637"],
+    wallFaceDark: "#45351f",
+    liq: "#3aa1b8",
+    liqDeep: "#2a7f99",
+    foam: "#c4f3f7",
+    shore: "#9c7a47",
+    leaf: ["#6f8a3a", "#86a345", "#9fbd55", "#b8d36a"],
+    trunk: ["#6d4b2b", "#87603a"],
+    rock: ["#9c7c52", "#b8966a", "#d3b285"],
+    grass: ["#a6a04f", "#c2b85e", "#d9cf74"],
+    terreno: { liq_base: 0.02, liq_grow: 0.06, wall_grow: 0.32 }
+  };
+
+  // biomas/pokesurvivor/tundra.json
+  var tundra_default = {
+    name: "Tundra Helada",
+    liquid: "water",
+    prop: "crystal",
+    floor: ["#dfe9f1", "#e7f0f6", "#d4e0ea"],
+    dirt: ["#bccbd8", "#b2c2d0", "#c5d3df"],
+    speck: "#c3d1dd",
+    light: "#ffffff",
+    flowers: ["#9fd8ff", "#c9b8ff", "#ffffff"],
+    wallTop: ["#9fb3c6", "#a9bdd0", "#95a9bc"],
+    wallLight: "#d7e6f2",
+    wallEdge: "#2b3846",
+    wallFace: ["#6b7f93", "#627589"],
+    wallFaceDark: "#3c4a59",
+    liq: "#7cc4e8",
+    liqDeep: "#5aa6cf",
+    foam: "#f0fbff",
+    shore: "#a7bccd",
+    leaf: ["#a9e4f5", "#c8f0fb", "#e6faff", "#ffffff"],
+    trunk: ["#6f8aa6", "#89a4bf"],
+    rock: ["#8ea3b6", "#aabfd1", "#c7d9e8"],
+    grass: ["#a9c6d6", "#c3dbe8", "#dceef7"],
+    terreno: { liq_base: 0.08, liq_grow: 0.14, wall_grow: 0.24 }
+  };
+
+  // biomas/dbz/namek.json
+  var namek_default = {
+    id: "namek_lagos",
+    nombre: "Namek: los lagos",
+    base: "namek",
+    liquido: ["#3fb1b6", "#4fc7c9", "#2f8f95"],
+    orilla: "#cdf2b0",
+    meseta: ["#9cc8c0", "#78a8a4", "#5a8686"],
+    mesetaLuz: "#e8f6f0",
+    lagos: 0.55,
+    mesetas: 0.25,
+    crateres: 0.2,
+    pasto: 0.55
+  };
+
+  // biomas/dbz/baldia.json
+  var baldia_default = {
+    id: "tierra_baldia",
+    nombre: "Tierra bald\xEDa",
+    base: "saiyan",
+    liquido: ["#6f9fc0", "#5a8bb0", "#4a7898"],
+    orilla: "#e9cd98",
+    meseta: ["#d2a466", "#b88750", "#946538"],
+    mesetaLuz: "#f5e2b8",
+    lagos: 0.12,
+    mesetas: 0.7,
+    crateres: 0.6,
+    pasto: 0.25
+  };
+
+  // biomas/dbz/ciudad.json
+  var ciudad_default2 = {
+    id: "ciudad_destruida",
+    nombre: "Ciudad destruida",
+    base: "rocky",
+    liquido: ["#5d6f80", "#4e5f70", "#404f5e"],
+    orilla: "#d6d0c2",
+    meseta: ["#8f8a82", "#76716a", "#5e5a54"],
+    mesetaLuz: "#c9c4bb",
+    lagos: 0.05,
+    mesetas: 0.55,
+    crateres: 0.9,
+    pasto: 0.1,
+    cuadricula: true
+  };
+
+  // biomas/dbz/torneo.json
+  var torneo_default = {
+    id: "isla_torneo",
+    nombre: "Isla del Torneo",
+    base: "buu",
+    liquido: ["#4aa3d6", "#3a8fc4", "#2d7aae"],
+    orilla: "#f8dcc8",
+    meseta: ["#d8d2c4", "#bfb8a8", "#a39c8c"],
+    mesetaLuz: "#f4f0e6",
+    lagos: 0.85,
+    mesetas: 0.1,
+    crateres: 0.3,
+    pasto: 0.4,
+    ring: true
+  };
+
   // src/index.js
-  var version = "0.4";
+  var version = "0.5";
   var core = { createRng, hashSeed, createNoise, geom: geom_exports, shapes: shapes_exports, poissonDisk, validate: validate_exports, analisis: analisis_exports };
   var biomas = {
-    onepiece: { desierto: desierto_default, nieve: nieve_default, bosque: bosque_default, ciudad: ciudad_default }
+    onepiece: { desierto: desierto_default, nieve: nieve_default, bosque: bosque_default, ciudad: ciudad_default },
+    pokesurvivor: { playa: playa_default, pantano: pantano_default, desierto: desierto_default2, tundra: tundra_default },
+    dbz: { namek: namek_default, baldia: baldia_default, ciudad: ciudad_default2, torneo: torneo_default }
   };
   var adapters = {
     onepiece: {
@@ -823,7 +1524,11 @@ var WorldGen = (() => {
       isla: (semilla, bioma = "desierto", opciones) => generarIsla(semilla, typeof bioma === "string" ? biomas.onepiece[bioma] : bioma, opciones)
     },
     pokedive: pokedive_exports,
-    pokeisaac: pokeisaac_exports
+    pokeisaac: pokeisaac_exports,
+    pokebonk: pokebonk_exports,
+    pokesurvivor: pokesurvivor_exports,
+    dbz: dbz_exports,
+    overlord: overlord_exports
   };
   return __toCommonJS(index_exports);
 })();

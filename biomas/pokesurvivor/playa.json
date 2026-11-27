@@ -1,0 +1,6 @@
+{"name": "Playa Coral", "liquid": "water", "prop": "tree",
+ "floor": ["#e3cf8f", "#ead79a", "#d9c483"], "dirt": ["#cdb57a", "#c2aa70", "#d6bf86"], "speck": "#c9b273", "light": "#f5e6b4",
+ "flowers": ["#ff8fa3", "#ffd166", "#ffffff"], "wallTop": ["#8d8a7f", "#97948a", "#828075"], "wallLight": "#c4c0b2", "wallEdge": "#3a3833",
+ "wallFace": ["#5f5c54", "#56534c"], "wallFaceDark": "#35332e", "liq": "#2fb3c9", "liqDeep": "#1f8ea8", "foam": "#d9fbff", "shore": "#b89c5e",
+ "leaf": ["#2e7d3a", "#3f9a45", "#5bb85a", "#86d26e"], "trunk": ["#8a6239", "#a87a4a"], "rock": ["#8d8a7f", "#a9a596", "#c7c3b4"], "grass": ["#6aa84f", "#8cc66a", "#b5e08f"],
+ "terreno": {"liq_base": 0.12, "liq_grow": 0.2, "wall_grow": 0.15}}

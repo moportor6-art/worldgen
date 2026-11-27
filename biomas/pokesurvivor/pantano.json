@@ -1,0 +1,6 @@
+{"name": "Pantano Niebla", "liquid": "water", "prop": "dead",
+ "floor": ["#4f5a3a", "#56623f", "#485235"], "dirt": ["#3f4630", "#454c34", "#393f2b"], "speck": "#3c4530", "light": "#6e7a52",
+ "flowers": ["#c7a6ff", "#9fe870", "#e8e3a0"], "wallTop": ["#4a4f3e", "#525846", "#434838"], "wallLight": "#737a60", "wallEdge": "#1c1f16",
+ "wallFace": ["#33372a", "#2d3125"], "wallFaceDark": "#1b1d15", "liq": "#4f6b4a", "liqDeep": "#3c5539", "foam": "#a9c79a", "shore": "#3a4430",
+ "leaf": ["#3d4a2e", "#4f5e3a", "#617147", "#738553"], "trunk": ["#3b3326", "#4f4433"], "rock": ["#55594a", "#6e7360", "#888d78"], "grass": ["#46552f", "#5f7240", "#7d9252"],
+ "terreno": {"liq_base": 0.16, "liq_grow": 0.22, "wall_grow": 0.2}}

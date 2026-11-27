@@ -1,0 +1,6 @@
+{"name": "Ruinas del Desierto", "liquid": "water", "prop": "dead",
+ "floor": ["#c99a5b", "#d1a363", "#bf9153"], "dirt": ["#b0824a", "#a77a44", "#ba8b51"], "speck": "#b38549", "light": "#e6bd80",
+ "flowers": ["#ff7b54", "#ffd36e", "#b6e36b"], "wallTop": ["#a8865a", "#b29062", "#9c7c52"], "wallLight": "#d4b07c", "wallEdge": "#3d2e1c",
+ "wallFace": ["#7a5f3d", "#6f5637"], "wallFaceDark": "#45351f", "liq": "#3aa1b8", "liqDeep": "#2a7f99", "foam": "#c4f3f7", "shore": "#9c7a47",
+ "leaf": ["#6f8a3a", "#86a345", "#9fbd55", "#b8d36a"], "trunk": ["#6d4b2b", "#87603a"], "rock": ["#9c7c52", "#b8966a", "#d3b285"], "grass": ["#a6a04f", "#c2b85e", "#d9cf74"],
+ "terreno": {"liq_base": 0.02, "liq_grow": 0.06, "wall_grow": 0.32}}

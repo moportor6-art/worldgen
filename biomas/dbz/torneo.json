@@ -1,0 +1,3 @@
+{"id": "isla_torneo", "nombre": "Isla del Torneo", "base": "buu",
+ "liquido": ["#4aa3d6", "#3a8fc4", "#2d7aae"], "orilla": "#f8dcc8", "meseta": ["#d8d2c4", "#bfb8a8", "#a39c8c"], "mesetaLuz": "#f4f0e6",
+ "lagos": 0.85, "mesetas": 0.1, "crateres": 0.3, "pasto": 0.4, "ring": true}

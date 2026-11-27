@@ -77,5 +77,45 @@ prueba("PokéIsaac: 16 plantillas válidas, distintas y reproducibles", () => {
   assert.equal(new Set(Object.values(a).map((t) => t.join("|"))).size, 16);
 });
 
+prueba("PokéBonk: pueblos y rutas jugables (todas las puertas con acceso)", () => {
+  for (let s = 1; s <= 30; s++) {
+    for (const tipo of ["pueblo", "ruta"]) {
+      const z = adapters.pokebonk[tipo](s);
+      assert.ok(z.stats.valido, `${tipo} ${s}: ${JSON.stringify(z.stats)}`);
+      assert.deepEqual(z, adapters.pokebonk[tipo](s));
+    }
+    assert.ok(adapters.pokebonk.pueblo(s).stats.casas >= 3, `pueblo ${s} con pocas casas`);
+  }
+});
+
+prueba("Pokesurvivor: estructuras abiertas, fuera del claro inicial y sin encimarse", () => {
+  for (let s = 1; s <= 30; s++) {
+    const e = adapters.pokesurvivor.estructuras(s);
+    assert.ok(e.length >= 8, `semilla ${s}: ${e.length}`);
+    for (const a of e) {
+      assert.ok(Math.hypot(a.tx + a.w / 2, a.ty + a.h / 2) > 12, `semilla ${s}: ${a.tipo} tapa el inicio`);
+      for (const b of e) if (a !== b) assert.ok(a.tx >= b.tx + b.w || b.tx >= a.tx + a.w || a.ty >= b.ty + b.h || b.ty >= a.ty + a.h, `semilla ${s}: se enciman`);
+    }
+  }
+});
+
+prueba("DBZ: escenarios con casi todo accesible y el inicio libre", () => {
+  for (const [k, e] of Object.entries(biomas.dbz)) for (const s of [1, 2, 3]) {
+    const t = adapters.dbz.tema(s, e);
+    assert.ok(!t.blocked(0, 0), `${k} ${s}: inicio bloqueado`);
+    const v = adapters.dbz.validar(t, 1600);
+    assert.ok(v.accesible > 95, `${k} ${s}: ${JSON.stringify(v)}`);
+  }
+});
+
+prueba("Overlord: expediciones con salida alcanzable, entrenadores y objetos", () => {
+  for (const tipo of ["bosque", "costa", "cueva"]) for (let s = 1; s <= 40; s++) {
+    const m = adapters.overlord.expedicion(s, { tipo });
+    assert.ok(m.stats.valido, `${tipo} ${s}`);
+    assert.ok(m.entrenadores.length >= 2 && m.objetos.length >= 2, `${tipo} ${s}: ${m.entrenadores.length} entrenadores, ${m.objetos.length} objetos`);
+    assert.ok(m.filas.every((f) => f.length === m.ancho) && m.filas.length === m.alto);
+  }
+});
+
 console.log(fallos ? `\n${fallos} prueba(s) fallaron` : "\nTodo bien");
 process.exit(fallos ? 1 : 0);
